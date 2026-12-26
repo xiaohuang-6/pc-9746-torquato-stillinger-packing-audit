@@ -8,32 +8,40 @@
   "verify_command": "PYTHONDONTWRITEBYTECODE=1 bash verify.sh",
   "tamper_command": "PYTHONDONTWRITEBYTECODE=1 bash verify.sh --tamper",
   "summary": {
-    "arch_d32_ratio_lp_ts": "0.5127",
-    "arch_lp_capped_iters": 35,
+    "problem": "PC-009746",
+    "claim_type": "partial_result",
+    "archive_files_verified": 5,
+    "arch_ts_rows": 63,
     "arch_lp_rows": 35,
     "arch_lp_worse_than_ts": 5,
-    "arch_ts_rows": 63,
-    "archive_files_verified": 5,
-    "claim_type": "partial_result",
-    "fixed_cpp_d32_ratio_lp_ts": "1.0000",
+    "arch_lp_capped_iters": 35,
+    "arch_d32_ratio_lp_ts": "0.5127",
     "fixed_cpp_lp_beats_ts": "35/35",
-    "problem": "PC-009746",
+    "fixed_cpp_d32_ratio_lp_ts": "1.0000",
     "thm1_d0_trivial_tail": 4,
     "thm1_sym_deriv_terms": 24,
     "thm2_alpha_gr": "0.62255624891826572782",
     "thm2_d64_alpha": "0.517636",
-    "thm2_dims_verified": 12,
+    "thm2_dims_checked": 12,
+    "thm3_d3_gain": "1.1365",
+    "thm3_d8_x_paper": "5.135622",
+    "thm3_d8_x_sharp": "5.307213",
+    "thm3_d8_gain": "1.1036",
+    "thm3_d24_gain": "1.0509",
+    "thm3_d36_gain": "1.0374",
+    "thm3_d64_gain": "1.0235",
+    "thm3_d100_gain": "1.0160",
+    "thm3_highs_beats_ts": "35/35",
     "thm3_d32_ratio_highs_ts": "33.3023",
     "thm3_d36_alpha_highs": "0.460810",
-    "thm3_highs_beats_ts": "35/35",
-    "thm4_C1_exact": "-1.1131027976",
-    "thm4_C1_rel_err_ts06": "9.7523e-03",
-    "thm4_D1_exact": "0.10744006585",
-    "thm4_alpha_ce": "0.60440054429167769534",
     "thm4_alpha_ts": "0.77865247955551829632",
-    "thm4_max_cpp_rel_diff": "5.574e-05",
-    "thm4_max_table_rel_diff": "2.422e-05",
+    "thm4_alpha_ce": "0.60440054429167769534",
+    "thm4_C1_exact": "-1.1131027976",
+    "thm4_D1_exact": "0.10744006585",
+    "thm4_C1_rel_err_ts06": "9.7523e-03",
     "thm4_table_rows_checked": 17,
+    "thm4_max_table_rel_diff": "2.422e-05",
+    "thm4_max_cpp_rel_diff": "5.574e-05",
     "thm4_upstream_typos": 9
   },
   "files": {
@@ -42,8 +50,8 @@
       "sha256": "8b247e53356cf31a0b320931db0c524aa9ef685c022b6806bb3ebdd088270911"
     },
     "README.md": {
-      "bytes": 2965,
-      "sha256": "5dbcede5aede6649419cddd06b8cf5b0f78c386e5cc0fd25703fe1ee15c5805b"
+      "bytes": 3367,
+      "sha256": "f1dcc67f89c54cc43ef74345233eddfe97fbb7cc98c2050a1f082a92b2dda681"
     },
     "archive/README.md": {
       "bytes": 3058,
@@ -66,8 +74,8 @@
       "sha256": "c01b88b4a91760f3ab40d88d1210bf8ca74d9f263cb5271378643b36e94b34b6"
     },
     "check_output.txt": {
-      "bytes": 986,
-      "sha256": "3f437e41500c0aff5218c40384bf0f39368187606e74954809837f1c736f3d99"
+      "bytes": 1208,
+      "sha256": "0ff17ca1765aaadf201037a5647868b650d4fd31fc2de4410fb9f26115844019"
     },
     "data/archive_manifest.json": {
       "bytes": 1751,
@@ -78,28 +86,28 @@
       "sha256": "3dacc398832fe42b2e724ce8d792903efa53dea168a0c7909934a33132fbafb1"
     },
     "data/reference_results.json": {
-      "bytes": 23159,
-      "sha256": "58f9537190c15049592beddf82cdebabf2ca1f2aec7083dc1d054c3a1ec508c4"
+      "bytes": 24781,
+      "sha256": "8b68b3e1d0d221d46782983310d45761a97f6136628b64a4755fbf46fac1cb06"
     },
     "log.md": {
-      "bytes": 3025,
-      "sha256": "34e1230437b69b26a2d6f14be26ce544376149a309fa24f5de9ebbd0767875ca"
+      "bytes": 4248,
+      "sha256": "40f2be0375eb087877ac46957c13e80b407f1bf6b6e79c5ff4535693e3a8a44b"
     },
     "proof.md": {
-      "bytes": 18726,
-      "sha256": "0752820af4b1a74862f69c943379615c96e6f585d69472db66394cb16b9656c1"
+      "bytes": 21137,
+      "sha256": "b726178fa29ed127064c582bb597bf1d6376004dfb69a5d714e3b0babdf296a7"
     },
     "scripts/verify_all.py": {
-      "bytes": 40763,
-      "sha256": "70ecbc459332f0d092d05b3fd9a572402fe0cab42bd5557ccd4611cfb6f7f935"
+      "bytes": 44233,
+      "sha256": "0a5e4ee3dc48917d1ecaba0788b2f2e8aa34775e260b3f34eae56108b97f12bd"
     },
     "solve_fixed.cpp": {
       "bytes": 43703,
       "sha256": "0be642805af656d0da550bf9c2d248a7692921fc4f5360ca3f60e37077e18f48"
     },
     "trace/events.jsonl": {
-      "bytes": 2116,
-      "sha256": "88daf464b5cecc240b05cea31b93290a87047f61e43f8966e70525a1bb41cd31"
+      "bytes": 2688,
+      "sha256": "f5070cdfb397c3c8f7e6df1847b6f1d163dd941a5591da631c44077f7f45c000"
     },
     "verify.sh": {
       "bytes": 1758,

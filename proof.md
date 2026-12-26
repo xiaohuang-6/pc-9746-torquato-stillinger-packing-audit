@@ -14,8 +14,8 @@ This submission does **not** prove or refute realizability of any exponentially 
 Instead, this package provides:
 1. A complete forensic audit and portable ISO C++17 repair (`solve_fixed.cpp`) of the archived 63-row TS and 35-row multi-shell LP dataset (`archive/solve.cpp`, `archive/results*.json.gz`).
 2. **Theorem 1:** Rigorous all-$d \ge 1$ proof of exact optimality, uniqueness, and global nonnegativity $S(k) \ge 0$ for both gapless test families (unit step and unit step plus contact delta).
-3. **Theorem 2:** Certified high-precision verification (`python-flint` Arb, 80–120 dps) of the Gauss–Radau multi-shell construction (`arXiv:2608.00920`, Sec. 5), proof of its exact exponent $\alpha_{\mathrm{GR}} = -\log_2(3\sqrt{3}/8) = 0.62255624891826572782\ldots$, and empirical sharpness probes beyond $d \ge 4m+1$.
-4. **Theorem 3:** Exact verification and sharpening of the dual-obstruction monotonicity lemma (`arXiv:2608.00920`, Theorem 1 and Lemma 2), together with HiGHS multi-shell LP benchmarks for $d = 2\ldots 36$ showing up to $39.52\times$ density gain over the TS step-plus-delta baseline.
+3. **Theorem 2:** Derivation of the exact Gauss–Radau exponential rate $\alpha_{\mathrm{GR}} = -\log_2(3\sqrt{3}/8) = 0.62255624891826572782\ldots$ (`arXiv:2608.00920`, Sec. 5, where the global sign statement $S(k) \ge 0$ is Proposition 3, `prop:radau-shell-family`), paired with high-precision finite-point numerical checks (80–120 dps `python-flint` Arb) and empirical boundary probes beyond $d \ge 4m+1$.
+4. **Theorem 3:** Corrected exact refinement of the dual-obstruction monotonicity lemma (`arXiv:2608.00920`, Theorem 1 and Lemma 2, for $x^{d/2} J_{d/2-1}(x)$ with paper cutoff $j_{d/2-2,1}$), together with finite-grid HiGHS multi-shell LP numerical benchmarks for $d = 2\ldots 36$ showing up to $39.52\times$ density gain over the TS step-plus-delta baseline.
 5. **Theorem 4:** Exact closed-form TS optimality identity $\Lambda_{d/2-1}(k_*) = \Lambda_{d/2-1}(k_* R_*)$, 3-line derivation of the TS transcendental equation $x e^x + e^{2x} - 5 e^x + 4 = 0$, 80-dps determination of TS asymptotic constants, 17-row primary-source verification of `math/0508381` Table `parameters` ($d = 3\ldots 200$), and 9 documented upstream typos/discrepancies across `math/0508381`, `arXiv:2608.00920`, and the `PC-009746` card metadata.
 
 Notation: $\nu = d/2$, and the normalized Bessel function is
@@ -33,7 +33,7 @@ Key defects identified in `archive/solve.cpp`:
 - **Severe `multishell_lp` PDHG non-convergence and midpoint-rounding cliffs:** On `35/35` production rows ($d = 2\ldots 36$), PDHG hits the `lp_iters = 30000` cap without meeting its stopping criterion. On **`5/35` rows (`d = 32, 33, 34, 35, 36`)**, the archived `multishell_lp` outputs $\phi_{\mathrm{feas}}$ **strictly worse** than its own TS step-plus-delta warm start, with worst ratio **`0.5127`** at $d = 32$ ($\phi_{\mathrm{LP}} = 9.208999356\times 10^{-7}$ vs. $\phi_{\mathrm{TS}} = 1.796212193\times 10^{-6}$, inflating $\alpha_{\mathrm{eff}}$ from $0.59646$ to $0.62658$). Three sharp cliffs at $d = 12, 18, 32$ align exactly with $R_{\mathrm{opt}}(d)$ crossing uniform shell midpoints $1 + (m + \frac{1}{2})\frac{3}{96}$ for $m = 3, 2, 1$ ($1.109375, 1.078125, 1.046875$).
 - **Other source issues:** Only 15 power iterations for `||A_scaled||_2`, unguarded CLI `--out` option parsing, discrete-grid-only $S(k)$ verification with no derivative/tail bound, and `k_binding = 0` ties on `5/63` TS rows (`d = 2, 3, 4, 11, 57`).
 
-**Repairs in `solve_fixed.cpp`:** Strictly portable ISO C++17 (`-O3 -std=c++17 -Wall -Wextra -Wpedantic -Werror`, zero warnings), guarded CLI parsing, continuous golden-section refinement of $k_{\mathrm{binding}}$, TS-aligned shell partition placing an exact node at $R_{\mathrm{opt}}(d)$ to remove midpoint cliffs, 40-iteration operator-norm estimate with $1.05\times$ margin, exact telescoping (Abel-summation) verification with analytical Bessel tail bound $|J_\alpha(x)| \le 1$, and an exact warm-start non-regression guarantee. Result: **`beats_ts = 35/35`** (vs. `30/35` archived), `d = 32` ratio raised from `0.5127` to `>= 1.0000`, and TS agreement with 40-dps exact optima to `max_rel_diff = 5.574e-05`.
+**Repairs in `solve_fixed.cpp`:** Strictly portable ISO C++17 (`-O3 -std=c++17 -Wall -Wextra -Wpedantic -Werror`, zero warnings), guarded CLI parsing, continuous golden-section refinement of $k_{\mathrm{binding}}$, TS-aligned shell partition placing an exact node at $R_{\mathrm{opt}}(d)$ to remove midpoint cliffs, 40-iteration operator-norm estimate with $1.05\times$ margin, telescoping (Abel-summation) finite-grid verification with analytical Bessel tail-bound cutoff $|J_\alpha(x)| \le 1$, and an exact warm-start non-regression guarantee. Result: **`beats_ts = 35/35`** (vs. `30/35` archived), `d = 32` ratio raised from `0.5127` to `>= 1.0000`, and TS agreement with 40-dps exact optima to `max_rel_diff = 5.574e-05`.
 
 ---
 
@@ -60,9 +60,9 @@ Key defects identified in `archive/solve.cpp`:
 
 ---
 
-## Theorem 2 — Exact Exponent and Certified Verification of the Gauss–Radau Family
+## Theorem 2 — Exact Exponent and High-Precision Numerical Checks of the Gauss–Radau Family
 
-Consider the explicit construction of Vanoni–Guo–Torquato (`arXiv:2608.00920`, Sec. 5, where detailed proofs are deferred to follow-up work): for $d \ge 5$, $\nu = d/2$, $m = \lfloor (d-1)/4 \rfloor$, let $0 < t_1 < \cdots < t_m < 1$ be the zeros of $P_m^{(0,\nu)}(2t - 1)$ and $q_0, \ldots, q_m > 0$ the left Gauss–Radau weights for $d\mu_\nu(t) = \nu t^{\nu-1}\,dt$ on $[0, 1]$ (with $t_0 = 0$), exact for polynomials of degree $\le 2m$. Setting $\lambda = q_0^{-1}$, $\sigma = t_1^{-1/2}$, $R_j = \sqrt{t_j/t_1}$, $Z_j = \lambda q_j$, yields
+Consider the explicit construction of Vanoni–Guo–Torquato (`arXiv:2608.00920`, Sec. 5, where the global sign statement $S(k) \ge 0$ for all $k \ge 0$ is **Proposition 3**, `prop:radau-shell-family`): for $d \ge 5$, $\nu = d/2$, $m = \lfloor (d-1)/4 \rfloor$, let $0 < t_1 < \cdots < t_m < 1$ be the zeros of $P_m^{(0,\nu)}(2t - 1)$ and $q_0, \ldots, q_m > 0$ the left Gauss–Radau weights for $d\mu_\nu(t) = \nu t^{\nu-1}\,dt$ on $[0, 1]$ (with $t_0 = 0$), exact for polynomials of degree $\le 2m$. Setting $\lambda = q_0^{-1}$, $\sigma = t_1^{-1/2}$, $R_j = \sqrt{t_j/t_1}$, $Z_j = \lambda q_j$, yields
 
 $$S(k) = \lambda\left[q_0 + \sum_{j=1}^m q_j \Lambda_{\nu-1}(k\sigma\sqrt{t_j}) - \Lambda_\nu(k\sigma)\right], \qquad \phi_{*,d} = 2^{-2\nu}\binom{\nu+m}{m}^2 t_1^\nu.$$
 
@@ -76,21 +76,32 @@ $$S(k) = \lambda\left[q_0 + \sum_{j=1}^m q_j \Lambda_{\nu-1}(k\sigma\sqrt{t_j}) 
 
 Notice that the rate function $B(r) = \frac{(1+r)^{1+r}}{2 r^r (1+2r)}$ strictly exceeds the Cohn–Elkies value at $r = 1$ ($B(1) = 2/3 = 2^{-0.58496\ldots}$), proving that $S(k) \ge 0$ must eventually fail above $r = 1/2$.
 
-**Certified verification (`scripts/verify_all.py`, 80–120 dps `flint.arb`):** Across 12 dimensions `d = 5, 6, 7, 8, 9, 13, 17, 21, 25, 33, 49, 64` (using exact 3-term Jacobi recurrence, avoiding `hyp2f1` singularities), we verify: exact quadrature moments through degree $2m$ (`err < 1e-35`), exact $q_0 = \binom{\nu+m}{m}^{-2}$, vanishing Maclaurin expansion through $k^{4m}$ with strictly positive $k^{4m+2}$ leading coefficient, and certified nonnegativity via `flint.arb` balls (note: `float64` exhibits severe catastrophic cancellation against $q_0 \sim 10^{-12}$ at $d=33$ and $\sim 10^{-23}$ at $d=64$). At $d = 64, m = 15$, $\phi_{\mathrm{GR}} = 1.0648\times 10^{-10}$ ($\alpha_{\mathrm{eff}} = 0.517636$), beating TS ($\phi_{\mathrm{TS}} = 2.2214\times 10^{-13}$, $\alpha_{\mathrm{eff}} = 0.656775$) by $479\times$.
+**High-precision numerical checks (`scripts/verify_all.py`, 80–120 dps `flint.arb`):** Across 12 dimensions `d = 5, 6, 7, 8, 9, 13, 17, 21, 25, 33, 49, 64` (using exact 3-term Jacobi recurrence, avoiding `hyp2f1` singularities), we check: exact quadrature moments through degree $2m$ (`err < 1e-35`), exact $q_0 = \binom{\nu+m}{m}^{-2}$, vanishing Maclaurin expansion through $k^{4m}$ with strictly positive $k^{4m+2}$ leading coefficient, and **finite-point** `flint.arb` numerical evaluations of $S(k)$ at `60` points ($d \le 33$) or `40` points ($d > 33$) on $[0, \min(k_{\mathrm{tail}}, 2.5d + 30)]$ (avoiding `float64` catastrophic cancellation against $q_0 \sim 10^{-12}$ at $d=33$ and $\sim 10^{-23}$ at $d=64$). These finite-point evaluations are **numerical checks, not a proof or exhaustive certification** over all $k \ge 0$; the all-$k$ sign statement $S(k) \ge 0$ is credited to Proposition 3 (`prop:radau-shell-family`) of `arXiv:2608.00920`. At $d = 64, m = 15$, $\phi_{\mathrm{GR}} = 1.0648\times 10^{-10}$ ($\alpha_{\mathrm{eff}} = 0.517636$), beating TS ($\phi_{\mathrm{TS}} = 2.2214\times 10^{-13}$, $\alpha_{\mathrm{eff}} = 0.656775$) by $479\times$.
 
 **Empirical boundary probe beyond $d \ge 4m+1$:** In 60-dps `flint.arb`, inadmissible pairs `(d, m) = (2, 2)` and `(24, 12)` violate $S(k) \ge 0$ catastrophically (`min_S = -0.5551` at $k = 10.50$ and `-0.5341` at $k = 33.33$, respectively), while low-$d$ pairs `(4, 1), (4, 2), (5, 2), (8, 4), (12, 5)` remain nonnegative on the tested range $k \le 120$ (suggesting $d \ge 4m+1$ is sufficient rather than sharp in small $d$; no claim is made for all $k$ outside $d \ge 4m+1$).
 
 ---
 
-## Theorem 3 — Dual Obstruction Refinement and Certified Multi-Shell LP Benchmarks
+## Theorem 3 — Corrected Dual Obstruction Refinement and Multi-Shell LP Numerical Benchmarks
 
-**Analytical refinement of `arXiv:2608.00920` Lemma 2.** For $d \ge 3$ ($\nu = d/2$),
-$$\frac{d}{dx}\bigl(x^{\nu+1} J_\nu(x)\bigr) = x^\nu\bigl(x J_{\nu-1}(x) + J_\nu(x)\bigr)$$
-(verified symbolically in `SymPy`). While Lemma 2 stops at $x_{\mathrm{old}} = j_{\nu-1,1}$, the derivative remains strictly positive up to the strictly larger first positive root $x_{\mathrm{sharp}}(\nu) \in (j_{\nu-1,1}, j_{\nu,1})$ of $x J_{\nu-1}(x) + J_\nu(x) = 0$. Substituting $Q_{\mathrm{sharp}} = x_{\mathrm{sharp}}/(2\pi)$ into Theorem 1 of `arXiv:2608.00920` strictly sharpens the lower bound $L_d$ on the radial Cohn–Elkies functional by factors `1.0412` ($d=3$), `1.0677` ($d=8$), `1.0439` ($d=24$), `1.0338` ($d=36$), `1.0222` ($d=64$), and `1.0155` ($d=100$).
+**Analytical refinement of `arXiv:2608.00920` Lemma 2 (`th:lemma`).** *(Rev-1 correction: our initial version shifted the Bessel index by one because `arXiv:2608.00920` sets its parameter to $d/2 - 1$ while this report uses $\nu = d/2$, producing the invalid cutoff $6.521$ at $d=8$; corrected below and guarded by tamper test `dual_old_shifted_cutoff_d8_tamper`.)* For $d \ge 3$ and $\nu = d/2$, $r^{d-1} B_d(rq)$ is a positive multiple of $x^{\nu} J_{\nu-1}(x) = x^{d/2} J_{d/2-1}(x)$ ($x = 2\pi q r$), whose exact derivative is
+$$\frac{d}{dx}\bigl(x^{\nu} J_{\nu-1}(x)\bigr) = x^{\nu-1}\bigl(x J_{\nu-2}(x) + J_{\nu-1}(x)\bigr) = x^{d/2-1}\bigl(x J_{d/2-2}(x) + J_{d/2-1}(x)\bigr)$$
+(verified symbolically in `SymPy`). While Lemma 2 of `arXiv:2608.00920` stops at $x_{\mathrm{paper}} = j_{d/2-2,1}$ (with $j_{-1/2,1} = \pi/2$ at $d = 3$), let $g_d(x) = x J_{d/2-2}(x) + J_{d/2-1}(x)$. By the Bessel recurrence $J_{\mu-1}(x) = \frac{\mu}{x} J_\mu(x) + J_\mu'(x)$ and the Hadamard product logarithmic derivative of $J_\mu$ ($\mu = d/2 - 1 > -1$),
+$$\frac{g_d(x)}{J_{d/2-1}(x)} = \frac{d}{2} + \frac{x J_{d/2-1}'(x)}{J_{d/2-1}(x)} = (d - 1) - \sum_{n=1}^{\infty} \frac{2x^2}{j_{d/2-1,n}^2 - x^2},$$
+which is strictly decreasing on $(0, j_{d/2-1,1})$ from $d - 1 > 0$ to $-\infty$. Hence $g_d(x) = 0$ has a **unique** root $x_{\mathrm{sharp}}(d) \in (j_{d/2-2,1}, j_{d/2-1,1})$ (at $d = 3$, this reduces to $x + \tan x = 0$), with $g_d(x) > 0$ strictly on $(0, x_{\mathrm{sharp}}(d))$ and $g_d(x) < 0$ immediately past $x_{\mathrm{sharp}}(d)$. Substituting $Q_{\mathrm{sharp}} = x_{\mathrm{sharp}}/(2\pi)$ into Theorem 1 of `arXiv:2608.00920`, $L_d = (\pi Q)^{d/2-1}/(2^{d+1} d \Gamma(d/2))$, strictly sharpens $L_d$ by $(x_{\mathrm{sharp}}/j_{d/2-2,1})^{d/2-1}$ (roots bracketed to $\pm 10^{-30}$ in 50-dps `flint.arb`):
 
-**Exact HiGHS multi-shell LP benchmarks (`d = 2..36`, `M = 96`):** Using the centered variable $h_m = g_m - 1 \ge -1$ (so the RHS $\Lambda_\nu(k)$ stays $O(1)$, avoiding $R_{\max}^d$ cancellation) with `scipy.optimize.linprog(..., method='highs')`, followed by dense verification on `K_ver = 4000` points:
+| $d$ | $x_{\mathrm{paper}} = j_{d/2-2,1}$ | $x_{\mathrm{sharp}}(d)$ | $\alpha_{L,\mathrm{paper}}$ | $\alpha_{L,\mathrm{sharp}}$ | Gain $L_{\mathrm{sharp}}/L_{\mathrm{paper}}$ |
+|---:|---:|---:|---:|---:|---:|
+| `3` | `1.570796` | `2.028758` | `1.861654` | `1.800137` | `1.1365×` |
+| `8` | `5.135622` | `5.307213` | `1.312918` | `1.295137` | `1.1036×` |
+| `24` | `14.475501` | `14.540969` | `0.976021` | `0.973037` | `1.0509×` |
+| `36` | `21.085146` | `21.130770` | `0.909414` | `0.907941` | `1.0374×` |
+| `64` | `36.098337` | `36.125384` | `0.848025` | `0.847501` | `1.0235×` |
+| `100` | `55.028330` | `55.046210` | `0.818851` | `0.818621` | `1.0160×` |
+
+**Finite-grid HiGHS multi-shell LP numerical benchmarks (`d = 2..36`, `M = 96`):** Using the centered variable $h_m = g_m - 1 \ge -1$ (so the RHS $\Lambda_\nu(k)$ stays $O(1)$, avoiding $R_{\max}^d$ cancellation) with `scipy.optimize.linprog(..., method='highs')`, followed by **finite-grid numerical feasibility checks** on `K_ver = 4000` points over $[0, 1.5\,k_{\max}]$ (**not** certified for all $k \ge 0$):
 - Beats TS step-plus-delta on **`35/35`** dimensions.
-- Representative verified lower bounds on $\phi_{\mathrm{CE}}(d)$ (all strictly below known exact CE-sharp optima in $d = 2, 8, 24$):
+- Representative finite-grid feasible values (all strictly below known exact CE-sharp optima in $d = 2, 8, 24$):
   - $d = 2$: $\phi_{\mathrm{LP}} = 0.86758$ (95.7% of $A_2$: $\pi/(2\sqrt{3}) \approx 0.90690$; $1.16\times$ TS)
   - $d = 8$: $\phi_{\mathrm{LP}} = 0.23690$ (93.4% of $E_8$: $\pi^4/384 \approx 0.25367$; $2.37\times$ TS)
   - $d = 24$: $\phi_{\mathrm{LP}} = 1.29625\times 10^{-3}$ (67.2% of Leech $\Lambda_{24}$: $\pi^{12}/12! \approx 1.92957\times 10^{-3}$; $15.72\times$ TS)

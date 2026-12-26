@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Independent rigorous verification & tamper suite for PC-9746.
+"""Independent verification & tamper suite for PC-9746.
 
 Verifies:
   1. Archive integrity (SHA-256) and forensic audit of archive/results*.json.gz
   2. Repaired ISO C++17 solver output (prod_fixed.json & smoke_fixed.json)
   3. Theorem 1: Gapless step & step+delta exact optima + global S(k) >= 0 proof
-  4. Theorem 2: Gauss-Radau m=floor((d-1)/4) multi-shell family (arXiv:2608.00920)
-  5. Theorem 3: Dual obstruction L_d & sharper L_d^* + HiGHS exact LP (d=2..36)
+  4. Theorem 2: Gauss-Radau m=floor((d-1)/4) exponent + Arb numerical checks (sign statement: Prop. 3 of arXiv:2608.00920)
+  5. Theorem 3: Corrected Lemma 2 dual obstruction (x^{d/2} J_{d/2-1}(x)) + finite-grid HiGHS LP numerical checks (d=2..36)
   6. Theorem 4: 80-dps TS asymptotic constants + primary-source table & typo audit
-  7. --tamper: 14 independent integrity & mathematical tamper checks
+  7. --tamper: 15 independent integrity & mathematical tamper checks
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def lam_tail_ub_mp(a: mp.mpf, x: mp.mpf) -> mp.mpf:
 
 
 def arb_lam(a: flint.arb, x: flint.arb) -> flint.arb:
-    """Certified Arb enclosure for Lambda_a(x)."""
+    """Ball-arithmetic Arb enclosure for Lambda_a(x)."""
     if x == 0:
         return flint.arb(1)
     return (a + 1).gamma() * (flint.arb(2) / x) ** a * x.bessel_j(a)
@@ -340,7 +340,9 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
                     raise ValueError(f"Inadmissible Gauss-Radau d={d},m={m} violates S(k)>=0: S({k_i*0.25:.2f})<0")
         raise ValueError("Expected inadmissible Gauss-Radau to violate S(k)>=0")
 
-    # Verify exact Gauss-Radau construction across d=5..64 with certified flint.arb balls (zero cancellation!).
+    # Verify exact Gauss-Radau construction across d=5..64 with 80-120 dps flint.arb numerical checks
+    # (avoids float64 cancellation; finite-point checks only, NOT a proof/certificate for all k >= 0;
+    # the global sign statement S(k) >= 0 is Proposition 3 [prop:radau-shell-family] of arXiv:2608.00920).
     dims = [5, 6, 7, 8, 9, 13, 17, 21, 25, 33, 49, 64]
     records = []
     for d in dims:
@@ -352,7 +354,7 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
             if abs(sum(qs) - 1) > mp.mpf("1e-35"):
                 raise ValueError(f"Tampered Gauss-Radau weights fail sum=1 at d=13: {sum(qs)}")
         nu_mp = mp.mpf(d) / 2
-        # Tail threshold using |J_a| <= 1.
+        # Tail upper-bound threshold using |J_a| <= 1 (analytical bound for k >= k_tail).
         k_tail = max(3.0 * d + 60.0, 100.0)
         while True:
             x_t = mp.mpf(k_tail) * sigma
@@ -360,7 +362,7 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
             if tub <= 0.5 * qs[0]:
                 break
             k_tail *= 1.25
-        # Certified flint.arb evaluation on critical range [0, min(k_tail, 2.5*d + 30)].
+        # Finite-point high-precision flint.arb numerical check on [0, min(k_tail, 2.5*d + 30)] (NOT exhaustive certification).
         flint.ctx.dps = dps_d
         nu_a = flint.arb(d) / 2
         q0_a = flint.arb(mp.nstr(qs[0], dps_d - 4))
@@ -392,8 +394,10 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
             "sigma": float(sigma),
             "phi": float(phi),
             "alpha_eff": alpha_d,
-            "min_Sk_arb_lb": min_S,
-            "k_tail_cert": float(k_tail),
+            "min_Sk_arb_grid_lb": min_S,
+            "n_pts_checked": n_pts,
+            "k_hi_checked": float(k_hi),
+            "k_tail_ub": float(k_tail),
             "maclaurin_pos_order": 4 * m + 2,
         })
 
@@ -404,8 +408,10 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
 
     return {
         "thm2_alpha_gr": mp.nstr(alpha_gr_exact, 20),
-        "thm2_dims_verified": dims,
-        "thm2_min_Sk_worst": min(r["min_Sk_arb_lb"] for r in records),
+        "thm2_sign_source": "arXiv:2608.00920 Proposition 3 (prop:radau-shell-family)",
+        "thm2_check_scope": "finite-point 80-120 dps flint.arb numerical checks (not exhaustive over [0, k_tail])",
+        "thm2_dims_checked": dims,
+        "thm2_min_Sk_grid_worst": min(r["min_Sk_arb_grid_lb"] for r in records),
         "thm2_d64_alpha": records[-1]["alpha_eff"],
         "thm2_d64_phi": records[-1]["phi"],
         "thm2_records": records,
@@ -413,50 +419,76 @@ def verify_thm2_gauss_radau(q0_scale: float = 1.0, alpha_gr_override: float | No
 
 
 def verify_thm3_dual_and_highs(prod_fixed: dict, q_override: float | None = None,
+                                q_override_dim: int = 24,
                                 d32_phi_override: float | None = None,
                                 x0_scale_override: float = 1.0,
                                 dims_override: List[int] | None = None) -> Dict[str, Any]:
-    """Theorem 3: Dual obstruction L_d & sharper L_d^* + HiGHS exact LP (d=2..36)."""
+    """Theorem 3: Corrected Lemma 2 dual obstruction (x^{d/2} J_{d/2-1}(x)) + finite-grid HiGHS LP numerical checks."""
     mp.mp.dps = 50
-    # Verify monotonicity lemma: d/dx (x^{nu+1} J_nu(x)) = x^nu (x J_{nu-1}(x) + J_nu(x)).
+    # Verify arXiv:2608.00920 Lemma 2 (th:lemma) with nu = d/2:
+    # r^{d-1} B_d(r q) is proportional to x^{nu} J_{nu-1}(x) (x = 2 pi q r), and
+    #   d/dx (x^{nu} J_{nu-1}(x)) = x^{nu-1} (x J_{nu-2}(x) + J_{nu-1}(x)).
     nu_s, x_s = sym.symbols("nu x", positive=True)
     deriv_id = sym.simplify(
-        sym.diff(x_s ** (nu_s + 1) * sym.besselj(nu_s, x_s), x_s)
-        - x_s ** nu_s * (x_s * sym.besselj(nu_s - 1, x_s) + sym.besselj(nu_s, x_s))
+        sym.diff(x_s ** nu_s * sym.besselj(nu_s - 1, x_s), x_s)
+        - x_s ** (nu_s - 1) * (x_s * sym.besselj(nu_s - 2, x_s) + sym.besselj(nu_s - 1, x_s))
     )
     if deriv_id != 0:
         raise ValueError(f"Lemma 2 derivative identity failed: {deriv_id}")
 
-    # Test dual obstruction cutoff Q_* vs sharper Q_sharp (zero of x J_{nu-1}(x) + J_nu(x)).
+    # Compare paper cutoff x_paper = j_{d/2-2,1} vs unique sharper root x_sharp in (j_{d/2-2,1}, j_{d/2-1,1})
+    # of g_d(x) = x J_{d/2-2}(x) + J_{d/2-1}(x) = 0.
+    # Uniqueness proof: g_d(x)/J_{nu-1}(x) = nu + x J'_{nu-1}(x)/J_{nu-1}(x)
+    #   = (d - 1) - sum_{n>=1} 2 x^2 / (j_{nu-1,n}^2 - x^2), strictly decreasing on (0, j_{nu-1,1})
+    #   from d - 1 > 0 to -infinity.
     obs_records = []
+    flint.ctx.dps = 50
     for d in [3, 8, 24, 36, 64, 100]:
         nu = mp.mpf(d) / 2
-        x_old = mp.besseljzero(nu - 1, 1)
-        if d == 24 and q_override is not None:
+        def g_deriv(z: mp.mpf) -> mp.mpf:
+            return z * mp.besselj(nu - 2, z) + mp.besselj(nu - 1, z)
+        # For d=3, nu-2 = -1/2 where J_{-1/2}(x) = sqrt(2/(pi x)) cos(x) has first positive root pi/2.
+        x_paper = (mp.pi / 2) if d == 3 else mp.besseljzero(nu - 2, 1)
+        x_upper = mp.besseljzero(nu - 1, 1)
+        if d == q_override_dim and q_override is not None:
             x_test = mp.mpf(str(q_override))
-            val = x_test * mp.besselj(nu - 1, x_test) + mp.besselj(nu, x_test)
+            val = g_deriv(x_test)
             if val < 0:
-                raise ValueError(f"Tampered dual cutoff x={x_test} violates monotonicity at d=24: deriv={val}")
-        x_sharp = mp.findroot(lambda z: z * mp.besselj(nu - 1, z) + mp.besselj(nu, z), x_old + mp.mpf("0.1"))
-        # Confirm strict positivity on (0, x_sharp) via sample checks.
-        assert x_sharp > x_old
-        assert (x_old / 2) * mp.besselj(nu - 1, x_old / 2) + mp.besselj(nu, x_old / 2) > 0
-        Q_old = x_old / (2 * mp.pi)
+                raise ValueError(f"Tampered dual cutoff x={x_test} violates monotonicity at d={d}: g_d={val}")
+        x_sharp = mp.findroot(g_deriv, x_paper + mp.mpf("0.15"), tol=mp.mpf("1e-40"))
+        assert x_paper < x_sharp < x_upper
+        assert g_deriv(x_paper) > 0 and g_deriv(x_upper) < 0
+        # Cross-check d=3 analytic reduction: x J_{-1/2}(x) + J_{1/2}(x) = 0 <=> x + tan(x) = 0.
+        if d == 3:
+            assert abs(x_sharp + mp.tan(x_sharp)) < mp.mpf("1e-38")
+        # Rigorous Arb sign-change bracket confirming x_sharp root location to 1e-30.
+        nu_a = flint.arb(d) / 2
+        x_lo_a = flint.arb(mp.nstr(x_sharp - mp.mpf("1e-30"), 45))
+        x_hi_a = flint.arb(mp.nstr(x_sharp + mp.mpf("1e-30"), 45))
+        g_lo_a = x_lo_a * x_lo_a.bessel_j(nu_a - 2) + x_lo_a.bessel_j(nu_a - 1)
+        g_hi_a = x_hi_a * x_hi_a.bessel_j(nu_a - 2) + x_hi_a.bessel_j(nu_a - 1)
+        assert g_lo_a.lower() > 0 and g_hi_a.upper() < 0, f"Arb bracket failed at d={d}: {g_lo_a}, {g_hi_a}"
+        # Spot-check g_d > 0 on (0, x_sharp) (global positivity on (0, x_sharp) follows from Hadamard monotonicity).
+        for frac in [mp.mpf("0.25"), mp.mpf("0.5"), mp.mpf("0.9")]:
+            assert g_deriv(frac * x_sharp) > 0
+        Q_paper = x_paper / (2 * mp.pi)
         Q_sharp = x_sharp / (2 * mp.pi)
-        # L_d = (pi Q)^{d/2 - 1} / (2^{d+1} d Gamma(d/2))
-        L_old = mp.power(mp.pi * Q_old, nu - 1) / (mp.power(2, d + 1) * d * mp.gamma(nu))
+        # L_d = (pi Q)^{d/2 - 1} / (2^{d+1} d Gamma(d/2)) (arXiv:2608.00920 Theorem 1).
+        L_paper = mp.power(mp.pi * Q_paper, nu - 1) / (mp.power(2, d + 1) * d * mp.gamma(nu))
         L_sharp = mp.power(mp.pi * Q_sharp, nu - 1) / (mp.power(2, d + 1) * d * mp.gamma(nu))
-        assert L_sharp > L_old
+        assert L_sharp > L_paper
         obs_records.append({
             "d": d,
-            "x_old": float(x_old),
+            "x_paper": float(x_paper),
             "x_sharp": float(x_sharp),
-            "alpha_L_old": float(-mp.log(L_old, 2) / d),
+            "x_upper_j_nu_m1": float(x_upper),
+            "alpha_L_paper": float(-mp.log(L_paper, 2) / d),
             "alpha_L_sharp": float(-mp.log(L_sharp, 2) / d),
-            "gain_factor": float(L_sharp / L_old),
+            "gain_factor": float(L_sharp / L_paper),
         })
 
-    # Exact HiGHS multi-shell LP on d = 2..36 (M = 96, shifted nonnegative g_m >= 0).
+    # Finite-grid HiGHS multi-shell LP numerical benchmarks on d = 2..36 (M = 96, h_m = g_m - 1 >= -1).
+    # Feasibility is checked ONLY on a finite verification grid (K_ver = 4000 on [0, 1.5*k_max]), NOT for all k >= 0.
     ts_by_d = {r["d"]: r for r in prod_fixed["ts_step_delta"]}
     fix_lp_by_d = {r["d"]: r for r in prod_fixed["multishell_lp"]}
     highs_records = []
@@ -542,6 +574,7 @@ def verify_thm3_dual_and_highs(prod_fixed: dict, q_override: float | None = None
 
     return {
         "thm3_lemma2_sym_exact": True,
+        "thm3_highs_check_scope": "finite-grid feasibility checks (K_ver = 4000 on [0, 1.5*k_max], not certified for all k >= 0)",
         "thm3_obs_records": obs_records,
         "thm3_highs_dims": len(highs_records),
         "thm3_highs_beats_ts": sum(1 for r in highs_records if r["phi_highs"] >= r["phi_ts"]),
@@ -720,7 +753,7 @@ def verify_thm4_constants_and_sources(
 
 
 def run_tamper_suite(prod_fixed: dict) -> int:
-    """14 independent mathematical & integrity tamper tests; all must be rejected."""
+    """15 independent mathematical & integrity tamper tests; all must be rejected."""
     man_path = REPO / "data" / "archive_manifest.json"
     arch_dir = REPO / "archive"
 
@@ -754,15 +787,17 @@ def run_tamper_suite(prod_fixed: dict) -> int:
     tests.append(("gauss_radau_q0_tamper", lambda: verify_thm2_gauss_radau(q0_scale=1.01)))
     # 9. Inadmissible Gauss-Radau d=4, m=1 (violates d >= 4m + 1)
     tests.append(("gauss_radau_d4_inadmissible", lambda: verify_thm2_gauss_radau(test_inadmissible=True)))
-    # 10. Dual obstruction cutoff pushed past monotonicity root
-    tests.append(("dual_cutoff_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, q_override=18.0, dims_override=[24])))
-    # 11. Claim TS06 3-term Debye C1 is exact
+    # 10. Dual obstruction cutoff pushed past monotonicity root at d=24
+    tests.append(("dual_cutoff_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, q_override=18.0, q_override_dim=24, dims_override=[24])))
+    # 11. Old index-shifted Theorem 3 claimed cutoff (6.521 at d=8) must be rejected
+    tests.append(("dual_old_shifted_cutoff_d8_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, q_override=6.5211048149, q_override_dim=8, dims_override=[8])))
+    # 12. Claim TS06 3-term Debye C1 is exact
     tests.append(("ts06_c1_false_exact_claim", lambda: verify_thm4_constants_and_sources(prod_fixed, c1_claim_override=-1.123958144)))
-    # 12. Degrade d=32 LP phi_feas to archived broken value
+    # 13. Degrade d=32 LP phi_feas to archived broken value
     tests.append(("lp_d32_degraded_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, d32_phi_override=9.208999356e-7, dims_override=[32])))
-    # 13. Shrink LP x0 by 1% (breaks S(k) >= 0)
+    # 14. Shrink LP x0 by 1% (breaks S(k) >= 0)
     tests.append(("lp_x0_infeasible_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, x0_scale_override=0.99, dims_override=[32])))
-    # 14. Corrupt primary-source TS Table d=64 phi
+    # 15. Corrupt primary-source TS Table d=64 phi
     tests.append(("ts_table_d64_tamper", lambda: verify_thm4_constants_and_sources(prod_fixed, d64_table_phi_override=2.5e-13)))
 
     rejected = 0
@@ -808,6 +843,7 @@ def main() -> int:
     fix_d32 = [r for r in prod_fixed["multishell_lp"] if r["d"] == 32][0]
     ts_d32 = [r for r in prod_fixed["ts_step_delta"] if r["d"] == 32][0]
 
+    obs_by_d = {r["d"]: r for r in r_t3["thm3_obs_records"]}
     summary = {
         "problem": "PC-009746",
         "claim_type": "partial_result",
@@ -823,7 +859,15 @@ def main() -> int:
         "thm1_sym_deriv_terms": r_t1["thm1_sym_deriv_terms_checked"],
         "thm2_alpha_gr": r_t2["thm2_alpha_gr"],
         "thm2_d64_alpha": f"{r_t2['thm2_d64_alpha']:.6f}",
-        "thm2_dims_verified": len(r_t2["thm2_dims_verified"]),
+        "thm2_dims_checked": len(r_t2["thm2_dims_checked"]),
+        "thm3_d3_gain": f"{obs_by_d[3]['gain_factor']:.4f}",
+        "thm3_d8_x_paper": f"{obs_by_d[8]['x_paper']:.6f}",
+        "thm3_d8_x_sharp": f"{obs_by_d[8]['x_sharp']:.6f}",
+        "thm3_d8_gain": f"{obs_by_d[8]['gain_factor']:.4f}",
+        "thm3_d24_gain": f"{obs_by_d[24]['gain_factor']:.4f}",
+        "thm3_d36_gain": f"{obs_by_d[36]['gain_factor']:.4f}",
+        "thm3_d64_gain": f"{obs_by_d[64]['gain_factor']:.4f}",
+        "thm3_d100_gain": f"{obs_by_d[100]['gain_factor']:.4f}",
         "thm3_highs_beats_ts": f"{r_t3['thm3_highs_beats_ts']}/{r_t3['thm3_highs_dims']}",
         "thm3_d32_ratio_highs_ts": f"{r_t3['thm3_d32_ratio_highs_ts']:.4f}",
         "thm3_d36_alpha_highs": f"{r_t3['thm3_d36_alpha_highs']:.6f}",
