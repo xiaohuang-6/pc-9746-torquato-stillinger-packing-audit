@@ -10,8 +10,10 @@
     "arch_d32_ratio_lp_ts": "0.5127",
     "fixed_cpp_lp_beats_ts": "35/35",
     "fixed_cpp_d32_ratio_lp_ts": "1.0000",
+    "cpp_nonstd_lsuffix_calls": 0,
     "thm1_d0_trivial_tail": 4,
     "thm1_sym_deriv_terms": 24,
+    "thm1_counterexamples_verified": 2,
     "thm2_alpha_gr": "0.62255624891826572782",
     "thm2_d64_alpha": "0.517636",
     "thm2_dims_checked": 12,
@@ -35,6 +37,10 @@
     "thm4_max_table_rel_diff": "2.422e-05",
     "thm4_max_cpp_rel_diff": "5.574e-05",
     "thm4_upstream_typos": 9
+  },
+  "cpp_portability": {
+    "cpp_nonstd_lsuffix_calls": 0,
+    "cpp_required_headers_ok": true
   },
   "archive_audit": {
     "archive_files_verified": 5,
@@ -79,6 +85,8 @@
     ]
   },
   "theorem1": {
+    "thm1_hypothesis": "S(0) = 0 (stealthy/hyperuniform at k=0) or S(k) attains its global minimum at k=0",
+    "thm1_credit": "math/0508381 Sec. 5.2 (Eq. \\label{term2}, around Eqs. 76-78)",
     "thm1_sym_deriv_terms_checked": 24,
     "thm1_d0_trivial_tail_bound": 4,
     "thm1_arb_certified_dims": [
@@ -87,7 +95,35 @@
       3
     ],
     "thm1_unit_step_verified": true,
-    "thm1_gapless_sharpness_verified": true
+    "thm1_gapless_sharpness_verified": true,
+    "thm1_counterexamples_verified": [
+      {
+        "d": 1,
+        "phi": 0.775,
+        "phi_star_constrained": 0.75,
+        "Z": 0.63,
+        "S_0": 0.08,
+        "S_pp_0_over_2": -0.056666666666666664,
+        "k_at_min": 1.5806451612903225,
+        "S_min_arb_lb": 0.01323064876369155,
+        "S_global_cert_lb": 0.011831548988747664,
+        "k_tail": 20.0,
+        "tail_lb": 0.2925
+      },
+      {
+        "d": 3,
+        "phi": 0.375,
+        "phi_star_constrained": 0.3125,
+        "Z": 2.6,
+        "S_0": 0.6,
+        "S_pp_0_over_2": -0.13333333333333333,
+        "k_at_min": 3.0090022505626406,
+        "S_min_arb_lb": 0.0852588117623123,
+        "S_global_cert_lb": 0.08305826162477749,
+        "k_tail": 20.0,
+        "tail_lb": 0.14523883949931582
+      }
+    ]
   },
   "theorem2": {
     "thm2_alpha_gr": "0.62255624891826572782",

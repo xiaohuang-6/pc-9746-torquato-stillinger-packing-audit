@@ -4,11 +4,12 @@
 Verifies:
   1. Archive integrity (SHA-256) and forensic audit of archive/results*.json.gz
   2. Repaired ISO C++17 solver output (prod_fixed.json & smoke_fixed.json)
-  3. Theorem 1: Gapless step & step+delta exact optima + global S(k) >= 0 proof
+  3. Theorem 1: Gapless step & step+delta exact optima (under S(0)=0 or global min at k=0) + counterexamples + global S(k) >= 0 proof
   4. Theorem 2: Gauss-Radau m=floor((d-1)/4) exponent + Arb numerical checks (sign statement: Prop. 3 of arXiv:2608.00920)
   5. Theorem 3: Corrected Lemma 2 dual obstruction (x^{d/2} J_{d/2-1}(x)) + finite-grid HiGHS LP numerical checks (d=2..36)
   6. Theorem 4: 80-dps TS asymptotic constants + primary-source table & typo audit
-  7. --tamper: 15 independent integrity & mathematical tamper checks
+  7. C++17 portability check: zero non-standard std::*l math calls & explicit <cmath>/<cstdlib>
+  8. --tamper: 17 independent integrity & mathematical tamper checks
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -146,8 +148,29 @@ def verify_archive(manifest_path: Path, arch_dir: Path, arch_results_override: d
     }
 
 
-def verify_thm1_gapless(phi_d8_override: float | None = None, deriv_sign: int = 1) -> Dict[str, Any]:
-    """Theorem 1: Exact gapless families & global positivity S(k) >= 0 for all d >= 1."""
+def verify_cpp_portability(cpp_source_override: str | None = None) -> Dict[str, Any]:
+    """Ensure solve_fixed.cpp uses standard C++17 math overloads (no non-standard std::*l calls)."""
+    src = cpp_source_override if cpp_source_override is not None else (REPO / "solve_fixed.cpp").read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"\bstd::(?:fabs|exp|exp2|expm1|lgamma|tgamma|sqrt|cbrt|log|log2|log10|log1p|"
+        r"pow|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|hypot|erf|erfc|"
+        r"floor|ceil|trunc|round|fmod|abs)l\b"
+    )
+    hits = pattern.findall(src)
+    if hits:
+        raise ValueError(f"Non-standard std::*l math calls found in solve_fixed.cpp: {sorted(set(hits))}")
+    for hdr in ("#include <cmath>", "#include <cstdlib>"):
+        if hdr not in src:
+            raise ValueError(f"Missing required standard header {hdr} in solve_fixed.cpp")
+    return {
+        "cpp_nonstd_lsuffix_calls": 0,
+        "cpp_required_headers_ok": True,
+    }
+
+
+def verify_thm1_gapless(phi_d8_override: float | None = None, deriv_sign: int = 1,
+                        drop_s0_hypothesis_test: bool = False) -> Dict[str, Any]:
+    """Theorem 1: Exact gapless families (step+delta under S(0)=0 or global min at k=0) & global S(k) >= 0."""
     # Symbolic power-series verification of the exact derivative identity:
     #   F_nu(k) = 1 + nu * Lambda_{nu-1}(k) - (nu+1) * Lambda_nu(k)
     #   F_nu'(k) = (k^3 / (8*(nu+1)*(nu+2))) * Lambda_{nu+2}(k).
@@ -172,16 +195,94 @@ def verify_thm1_gapless(phi_d8_override: float | None = None, deriv_sign: int = 
     if low_terms:
         raise ValueError(f"Theorem 1 derivative identity failed: nonzero low terms {low_terms}")
 
-    # Sharpness check via Maclaurin S(0)>=0 and S''(0)>=0.
+    # Sharpness check under explicit hypothesis: S(0) = 0 (hyperuniform/stealthy at k=0)
+    # or S(k) attains its global minimum at k=0 (cf. math/0508381 Sec. 5.2, Eq. \label{term2},
+    # around Eqs. 76-78). Both imply S(0) >= 0 and S''(0) >= 0, forcing z_lo <= Z <= z_hi
+    # and uniquely (phi_*, Z_*) = ((d+2)/2^{d+1}, d/2) at equality (with S(0) = 0).
     for d in [1, 2, 3, 4, 8, 24, 64]:
         phi_ex = (d + 2) / (2.0 ** (d + 1))
         phi_chk = phi_d8_override if (d == 8 and phi_d8_override is not None) else phi_ex
-        # Lower bound on Z from S(0) >= 0: Z >= 2^d phi - 1.
-        # Upper bound on Z from S''(0) >= 0: Z <= d/(d+2) * 2^d phi.
         z_lo = (2.0 ** d) * phi_chk - 1.0
         z_hi = (d / (d + 2.0)) * (2.0 ** d) * phi_chk
         if z_lo > z_hi + 1e-15:
             raise ValueError(f"Gapless sharpness violated at d={d}: z_lo={z_lo} > z_hi={z_hi}")
+
+    # Certify globally on [0, inf) that S(k) >= 0 alone does NOT force phi <= (d+2)/2^{d+1}:
+    # reviewer counterexamples (issuecomment-8102867845) have S(0) > 0, S''(0) < 0, and S(k) > 0 for all k >= 0.
+    mp.mp.dps = 50
+    flint.ctx.dps = 50
+    counterexample_records = []
+    for d_ce, phi_s, Z_s in [(1, "0.775", "0.63"), (3, "0.375", "2.6")]:
+        nu_ce = mp.mpf(d_ce) / 2
+        phi_ce = mp.mpf(phi_s)
+        Z_ce = mp.mpf(Z_s)
+        phi_star_ce = mp.mpf(d_ce + 2) / mp.power(2, d_ce + 1)
+        assert phi_ce > phi_star_ce
+        S0_ce = 1 + Z_ce - (2 ** d_ce) * phi_ce
+        Spp_half_ce = (mp.power(2, d_ce - 1) * phi_ce) / (d_ce + 2) - Z_ce / (2 * d_ce)
+        assert S0_ce > 0 and Spp_half_ce < 0
+
+        def ce_tail_ub(kv: float, d_i: int = d_ce, nu_i: mp.mpf = nu_ce, Z_i: mp.mpf = Z_ce, phi_i: mp.mpf = phi_ce) -> float:
+            if d_i == 1:
+                return float(Z_i) + float((2 ** d_i) * phi_i) / kv
+            return float(Z_i * lam_tail_ub_mp(nu_i - 1, mp.mpf(kv)) + (2 ** d_i) * phi_i * lam_tail_ub_mp(nu_i, mp.mpf(kv)))
+
+        kt_ce = 20.0
+        while ce_tail_ub(kt_ce) > 0.95:
+            kt_ce *= 1.25
+
+        def ce_fp_ub(a_lo: float, b_hi: float, d_i: int = d_ce, nu_i: mp.mpf = nu_ce, Z_i: mp.mpf = Z_ce, phi_i: mp.mpf = phi_ce) -> float:
+            if d_i == 1:
+                if b_hi <= 1.0:
+                    return float(Z_i * b_hi + 2 * phi_i * b_hi / 3)
+                return float(Z_i + 2 * phi_i * (a_lo + 1.0) / (a_lo * a_lo))
+            l_nu = float(lam_tail_ub_mp(nu_i, mp.mpf(a_lo))) if a_lo > 0 else 1.0
+            l_n1 = float(lam_tail_ub_mp(nu_i + 1, mp.mpf(a_lo))) if a_lo > 0 else 1.0
+            return float((b_hi / (2 * nu_i)) * Z_i * l_nu + (b_hi / (2 * (nu_i + 1))) * (2 ** d_i) * phi_i * l_n1)
+
+        edges = sorted(set([e for e in (0.0, 1.0, 4.0, 10.0, kt_ce) if e <= kt_ce]))
+        if edges[-1] < kt_ce:
+            edges.append(kt_ce)
+        global_lb = float("inf")
+        k_at_min = 0.0
+        s_grid_min = float("inf")
+        for a_lo, b_hi in zip(edges[:-1], edges[1:]):
+            L_ab = ce_fp_ub(a_lo, b_hi)
+            n_ab = 4000
+            ks_ab = np.linspace(a_lo, b_hi, n_ab)
+            vals_ab = 1.0 + float(Z_ce) * lam_vec(float(nu_ce - 1), ks_ab) - float((2 ** d_ce) * phi_ce) * lam_vec(float(nu_ce), ks_ab)
+            idx_m = int(np.argmin(vals_ab))
+            mv = float(vals_ab[idx_m])
+            dk_ab = (b_hi - a_lo) / (n_ab - 1)
+            lb_ab = mv - 0.5 * L_ab * dk_ab
+            if lb_ab < global_lb:
+                global_lb = lb_ab
+                k_at_min = float(ks_ab[idx_m])
+                s_grid_min = mv
+        tail_lb = 1.0 - ce_tail_ub(kt_ce)
+        cert_lb_ce = min(global_lb, tail_lb)
+        k_a = flint.arb(str(k_at_min))
+        nu_a = flint.arb(d_ce) / 2
+        S_arb = flint.arb(1) + flint.arb(Z_s) * arb_lam(nu_a - 1, k_a) - (flint.arb(2) ** d_ce) * flint.arb(phi_s) * arb_lam(nu_a, k_a)
+        assert S_arb.lower() > 0 and cert_lb_ce > 0, f"Counterexample d={d_ce} failed positivity: {cert_lb_ce}"
+        if drop_s0_hypothesis_test and phi_ce > phi_star_ce and cert_lb_ce > 0:
+            raise ValueError(
+                f"Unconditional bound phi<=(d+2)/2^(d+1) refuted at d={d_ce}: "
+                f"phi={phi_s}>{float(phi_star_ce):.6f} yet S(k)>={cert_lb_ce:.6f}>0 for all k>=0"
+            )
+        counterexample_records.append({
+            "d": d_ce,
+            "phi": float(phi_ce),
+            "phi_star_constrained": float(phi_star_ce),
+            "Z": float(Z_ce),
+            "S_0": float(S0_ce),
+            "S_pp_0_over_2": float(Spp_half_ce),
+            "k_at_min": k_at_min,
+            "S_min_arb_lb": float(S_arb.lower()),
+            "S_global_cert_lb": cert_lb_ce,
+            "k_tail": kt_ce,
+            "tail_lb": tail_lb,
+        })
 
     # Find exact smallest d_0 where the elementary |J_alpha(x)| <= 1 bound at k >= j_{nu+2,1}
     # proves nu*|Lambda_{nu-1}(k)| + (nu+1)*|Lambda_nu(k)| < 1 directly.
@@ -258,11 +359,14 @@ def verify_thm1_gapless(phi_d8_override: float | None = None, deriv_sign: int = 
         assert float(np.min(1.0 - lam_vec(d / 2.0, ks_chk))) >= -1e-13
 
     return {
+        "thm1_hypothesis": "S(0) = 0 (stealthy/hyperuniform at k=0) or S(k) attains its global minimum at k=0",
+        "thm1_credit": "math/0508381 Sec. 5.2 (Eq. \\label{term2}, around Eqs. 76-78)",
         "thm1_sym_deriv_terms_checked": 2 * N_ser,
         "thm1_d0_trivial_tail_bound": d0_trivial,
         "thm1_arb_certified_dims": list(range(1, d0_trivial)),
         "thm1_unit_step_verified": True,
         "thm1_gapless_sharpness_verified": True,
+        "thm1_counterexamples_verified": counterexample_records,
     }
 
 
@@ -753,7 +857,7 @@ def verify_thm4_constants_and_sources(
 
 
 def run_tamper_suite(prod_fixed: dict) -> int:
-    """15 independent mathematical & integrity tamper tests; all must be rejected."""
+    """17 independent mathematical & integrity tamper tests; all must be rejected."""
     man_path = REPO / "data" / "archive_manifest.json"
     arch_dir = REPO / "archive"
 
@@ -799,6 +903,13 @@ def run_tamper_suite(prod_fixed: dict) -> int:
     tests.append(("lp_x0_infeasible_tamper", lambda: verify_thm3_dual_and_highs(prod_fixed, x0_scale_override=0.99, dims_override=[32])))
     # 15. Corrupt primary-source TS Table d=64 phi
     tests.append(("ts_table_d64_tamper", lambda: verify_thm4_constants_and_sources(prod_fixed, d64_table_phi_override=2.5e-13)))
+    # 16. Drop Theorem 1(2) S(0)=0 / min-at-0 hypothesis (refuted by d=1, phi=0.775, Z=0.63)
+    tests.append(("thm1_unconditional_no_s0_tamper", lambda: verify_thm1_gapless(drop_s0_hypothesis_test=True)))
+    # 17. Re-introduce non-standard std::fabsl/std::expl/std::lgammal into solve_fixed.cpp
+    def t17():
+        src = (REPO / "solve_fixed.cpp").read_text(encoding="utf-8")
+        verify_cpp_portability(src + "\n// tamper: std::fabsl(x) + std::expl(x) + std::lgammal(x)\n")
+    tests.append(("cpp_nonstd_lsuffix_tamper", t17))
 
     rejected = 0
     for name, fn in tests:
@@ -832,6 +943,7 @@ def main() -> int:
         run_tamper_suite(prod_fixed)
         return 0
 
+    r_cpp = verify_cpp_portability()
     r_arch = verify_archive(REPO / "data" / "archive_manifest.json", REPO / "archive")
     r_t1 = verify_thm1_gapless()
     r_t2 = verify_thm2_gauss_radau()
@@ -855,8 +967,10 @@ def main() -> int:
         "arch_d32_ratio_lp_ts": f"{r_arch['arch_lp_worst_ratio_d32']:.4f}",
         "fixed_cpp_lp_beats_ts": f"{fix_beats}/35",
         "fixed_cpp_d32_ratio_lp_ts": f"{fix_d32['phi_feas'] / ts_d32['phi_opt']:.4f}",
+        "cpp_nonstd_lsuffix_calls": r_cpp["cpp_nonstd_lsuffix_calls"],
         "thm1_d0_trivial_tail": r_t1["thm1_d0_trivial_tail_bound"],
         "thm1_sym_deriv_terms": r_t1["thm1_sym_deriv_terms_checked"],
+        "thm1_counterexamples_verified": len(r_t1["thm1_counterexamples_verified"]),
         "thm2_alpha_gr": r_t2["thm2_alpha_gr"],
         "thm2_d64_alpha": f"{r_t2['thm2_d64_alpha']:.6f}",
         "thm2_dims_checked": len(r_t2["thm2_dims_checked"]),
@@ -885,6 +999,7 @@ def main() -> int:
     if args.write_ref is not None:
         args.write_ref.write_text(json.dumps({
             "summary": summary,
+            "cpp_portability": r_cpp,
             "archive_audit": r_arch,
             "theorem1": r_t1,
             "theorem2": r_t2,

@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <functional>
@@ -17,7 +18,8 @@
 
 // Portable ISO C++17 repair of PC-9746 Torquato-Stillinger g2-optimization solver.
 // Key repairs over archive/solve.cpp:
-//   1. Strictly ISO C++17 clean under -Wall -Wextra -Wpedantic -Werror; OpenMP optional.
+//   1. Strictly ISO C++17 clean under -Wall -Wextra -Wpedantic -Werror (standard
+//      std::fabs/std::exp/std::lgamma overloads, no non-standard std::*l calls); OpenMP optional.
 //   2. Guarded CLI parsing (rejects unknown options and missing option arguments).
 //   3. High-accuracy normalized Bessel Lambda_nu(x) using long double series & Bessel.
 //   4. TS step+delta: exact hyperuniformity + continuous parabolic minimum refinement
@@ -29,7 +31,7 @@
 
 static long double lambda_bessel_ld(long double nu, long double x) {
     if (x == 0.0L) return 1.0L;
-    const long double ax = std::fabsl(x);
+    const long double ax = std::fabs(x);
 
     // Alternating power series is well-conditioned for ax^2 <= 8*(nu + 1) in long double.
     if (ax * ax <= 8.0L * (nu + 1.0L) + 4.0L) {
@@ -39,15 +41,15 @@ static long double lambda_bessel_ld(long double nu, long double x) {
         for (int n = 1; n <= 600; ++n) {
             term *= z / (static_cast<long double>(n) * (nu + static_cast<long double>(n)));
             sum += term;
-            if (std::fabsl(term) <= 1e-18L * std::fabsl(sum)) break;
+            if (std::fabs(term) <= 1e-18L * std::fabs(sum)) break;
         }
         return sum;
     }
 
-    const long double log_pref = std::lgammal(nu + 1.0L) + nu * (std::log(2.0L) - std::log(ax));
+    const long double log_pref = std::lgamma(nu + 1.0L) + nu * (std::log(2.0L) - std::log(ax));
     if (log_pref < 10000.0L && log_pref > -10000.0L) {
         const long double jv = std::cyl_bessel_j(nu, ax);
-        const long double val = std::expl(log_pref) * jv;
+        const long double val = std::exp(log_pref) * jv;
         if (std::isfinite(val)) return val;
     }
 
@@ -58,7 +60,7 @@ static long double lambda_bessel_ld(long double nu, long double x) {
     for (int n = 1; n <= 1600; ++n) {
         term *= z / (static_cast<long double>(n) * (nu + static_cast<long double>(n)));
         sum += term;
-        if (std::fabsl(term) <= 1e-18L * std::fabsl(sum)) break;
+        if (std::fabs(term) <= 1e-18L * std::fabs(sum)) break;
     }
     return sum;
 }
@@ -92,9 +94,9 @@ static double lambda_bessel(double nu, double x) {
 //   |Lambda_nu(x)| <= Gamma(nu + 1) * (2 / x)^nu  for x > 0.
 static long double lambda_tail_ub_ld(long double nu, long double x) {
     if (x <= 0.0L) return 1.0L;
-    const long double lp = std::lgammal(nu + 1.0L) + nu * (std::log(2.0L) - std::log(x));
+    const long double lp = std::lgamma(nu + 1.0L) + nu * (std::log(2.0L) - std::log(x));
     if (lp >= 0.0L) return 1.0L;
-    return std::min(1.0L, std::expl(lp));
+    return std::min(1.0L, std::exp(lp));
 }
 
 // Simplex projection onto {y >= 0, sum(y) = 1}.
@@ -818,7 +820,7 @@ static MultiShellResult run_multishell_lp(
     long double mass_jumps = 0.0L;
     long double lip_coeff = static_cast<long double>(xZ_opt);
     for (int m : active_m) {
-        const long double aj = std::fabsl(static_cast<long double>(jumps[static_cast<size_t>(m)]));
+        const long double aj = std::fabs(static_cast<long double>(jumps[static_cast<size_t>(m)]));
         const long double rp = static_cast<long double>(r_pow[static_cast<size_t>(m)]);
         const long double re = static_cast<long double>(r_edges[static_cast<size_t>(m)]);
         mass_jumps += aj * rp;
