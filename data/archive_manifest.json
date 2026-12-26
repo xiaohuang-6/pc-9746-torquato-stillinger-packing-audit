@@ -1,0 +1,41 @@
+{
+  "archive_note": "Original archived source, problem card, README, and lossless gzip -9 -n copies of results.json and results_smoke.json. Original scheduler script and raw scheduler logs are omitted to avoid publishing cluster account/path metadata; original execution used 64 OpenMP threads and finished in 10.53s.",
+  "original_compute": {
+    "compiler_flags": "g++ -O3 -fopenmp -std=c++17 solve.cpp -o solve -lm",
+    "omp_num_threads": 64,
+    "production_elapsed_seconds": 10.53372811,
+    "smoke_threads": 4,
+    "smoke_elapsed_seconds": 0.12501439
+  },
+  "files": {
+    "problem.json": {
+      "archived_path": "archive/problem.json",
+      "raw_bytes": 3109,
+      "raw_sha256": "504e6aca61dfdf4b864aa6d2508934ff87f757c969fd65fa4afda667e744bb0a"
+    },
+    "README.md": {
+      "archived_path": "archive/README.md",
+      "raw_bytes": 3058,
+      "raw_sha256": "a705916e2c77d2ea6058cafcad911b641a3c8bf870b9e995a449459946dc5d7c"
+    },
+    "solve.cpp": {
+      "archived_path": "archive/solve.cpp",
+      "raw_bytes": 26631,
+      "raw_sha256": "c01b88b4a91760f3ab40d88d1210bf8ca74d9f263cb5271378643b36e94b34b6"
+    },
+    "results.json": {
+      "archived_path": "archive/results.json.gz",
+      "raw_bytes": 46809,
+      "raw_sha256": "b7f5217439a21a54f831cc7adf03e38ced8e6574fa2a887f8d9f32d78819ddcd",
+      "gz_bytes": 8888,
+      "gz_sha256": "cdf32ddef897257a4a300e8b9daf6edff007e8891362a4aaca4fa9bd233afff9"
+    },
+    "results_smoke.json": {
+      "archived_path": "archive/results_smoke.json.gz",
+      "raw_bytes": 9844,
+      "raw_sha256": "4c861f9b64eb2ab300b3ccf2e467ab0ff1763a70dfe236e2ad14406429f2faf8",
+      "gz_bytes": 2670,
+      "gz_sha256": "bdddd6e22543fc1bdf894b578a725e529e1f49ca447fbe7110dd7d757994208d"
+    }
+  }
+}

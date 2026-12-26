@@ -1,0 +1,175 @@
+{
+  "problem": "PC-009746",
+  "title": "Torquato-Stillinger exponential lower bound for Euclidean sphere packing",
+  "checked_date": "2026-12-26",
+  "prior_challenges": [
+    {
+      "issue": 2959,
+      "url": "https://github.com/OpenRSI-Foundation/physics-commons/issues/2959",
+      "status": "closed",
+      "label": "challenge-upheld",
+      "summary": "Added Gargava, Grobner & Simkin (arXiv:2610.12619, Thm. 1.1) lattice bound c d^2 log log d 2^{-d} for all d >= d_0; limiting exponent remains -1, leaving PC-9746 open."
+    }
+  ],
+  "realizable_lower_bounds_on_Delta_d": [
+    {
+      "source": "Minkowski (1905), cited in math/0508381 Table 1",
+      "quantifier": "all d >= 1",
+      "bound": "2 * 2^{-d}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Davenport & Rogers (1947), cited in math/0508381 Table 1",
+      "quantifier": "large d",
+      "bound": "[ln(sqrt(2)) d] * 2^{-d}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Ball (1992), cited in math/0508381 Table 1",
+      "quantifier": "all d >= 1 (asymptotic 2d 2^{-d})",
+      "bound": "(2d) * 2^{-d}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Campos, Jenssen, Michelen & Sahasrabudhe (2023), https://arxiv.org/abs/2312.10026",
+      "quantifier": "d -> infinity (non-lattice random-like construction)",
+      "bound": "(1 - o(1)) * (d log d) / 2^{d+1}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Klartag (2026), Inventiones mathematicae 244, 1251-1279, https://doi.org/10.1007/s00222-026-01412-w",
+      "quantifier": "all d >= 1 (lattice)",
+      "bound": "c * d^2 * 2^{-d}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Abuya, Gargava & Zhao (2026), https://arxiv.org/abs/2606.05105",
+      "quantifier": "sparse infinite sequence of dimensions N (lattice)",
+      "bound": "c * N^2 * log log N * 2^{-N}",
+      "limiting_log2_over_d": -1.0
+    },
+    {
+      "source": "Gargava, Grobner & Simkin (2026), https://arxiv.org/abs/2610.12619, Theorem 1.1",
+      "quantifier": "all integers d >= d_0 (lattice)",
+      "bound": "c * d^2 * log log d * 2^{-d}",
+      "limiting_log2_over_d": -1.0
+    }
+  ],
+  "pair_lp_feasible_exponents_not_known_realizable": [
+    {
+      "family": "Pure hard-core step Theta(r - 1)",
+      "source": "math/0508381 Sec. 5.1",
+      "phi": "2^{-d}",
+      "exponent_alpha": 1.0,
+      "realizability_note": "Achieved asymptotically by ghost RSA (Torquato & Stillinger 2006)."
+    },
+    {
+      "family": "Gapless step + contact delta",
+      "source": "math/0508381 Sec. 5.2; Theorem 1 (this work)",
+      "phi": "(d + 2) / 2^{d+1}",
+      "exponent_alpha": 1.0,
+      "realizability_note": "Asymptotic scaling d 2^{-d} achieved rigorously by Ball (1992) and Jenssen-Joos-Perkins (2019)."
+    },
+    {
+      "family": "TS step + gap + contact delta",
+      "source": "math/0508381 Sec. 5.3",
+      "exponent_formula": "(3 - log2(e)) / 2",
+      "exponent_alpha": "0.77865247955551829632",
+      "realizability_note": "Not known realizable in high d; ruled out as a point process at d=2 by local geometry (math/0508381)."
+    },
+    {
+      "family": "Gauss-Radau m = floor((d-1)/4) delta shells",
+      "source": "arXiv:2608.00920 Sec. 5, Prop. prop:radau-shell-family",
+      "exponent_formula": "-log2(3 sqrt(3) / 8)",
+      "exponent_alpha": "0.62255624891826572782",
+      "realizability_note": "Not known realizable; beats TS exponent by 0.15609623."
+    },
+    {
+      "family": "Unrestricted pair-correlation / finite-band LP (= Cohn-Elkies dual)",
+      "source": "arXiv:2608.00920 Sec. 6 (citing Cohn-de Laat-Salmon arXiv:2206.15373 and OpenAI Aug 2026 announcement)",
+      "exponent_formula": "(1/2) log2(2 pi / e)",
+      "exponent_alpha": "0.60440054429167769534",
+      "realizability_note": "Upper bound on Delta_d; realizability remains open."
+    }
+  ],
+  "rigorous_upper_bound_references": [
+    {
+      "source": "Kabatiansky & Levenshtein (1978), cited in math/0508381 Sec. 2",
+      "bound": "2^{-0.5990 d (1 + o(1))}"
+    },
+    {
+      "source": "OpenAI (Aug 1, 2026), https://openai.com/index/ten-advances-in-mathematics/ (cited in arXiv:2608.00920 Sec. 6)",
+      "bound": "2^{-(0.6044005... + o(1)) d}",
+      "verification_note": "Announcement page fetched directly (HTTP 200); independent proof verification is outside this submission's scope."
+    }
+  ],
+  "ts2006_table_parameters": {
+    "source": "math/0508381 paper.tex Table (label: parameters)",
+    "rows": [
+      {"d": 3, "sigma": 1.246997, "Z": 7.932582, "phi": 0.5758254},
+      {"d": 4, "sigma": 1.212589, "Z": 13.71016, "phi": 0.4252472},
+      {"d": 5, "sigma": 1.186929, "Z": 21.97918, "phi": 0.3048322},
+      {"d": 6, "sigma": 1.167000, "Z": 33.53884, "phi": 0.2136444},
+      {"d": 7, "sigma": 1.151106, "Z": 49.42513, "phi": 0.1471058},
+      {"d": 8, "sigma": 1.137967, "Z": 70.88348, "phi": 0.09985085},
+      {"d": 24, "sigma": 1.058992, "Z": 5473.546, "phi": 8.245251e-05},
+      {"d": 36, "sigma": 1.041611, "Z": 76521.15, "phi": 2.566299e-07},
+      {"d": 56, "sigma": 1.028036, "Z": 4.248007e+06, "phi": 1.253255e-11},
+      {"d": 60, "sigma": 1.026330, "Z": 9.179315e+06, "phi": 1.674130e-12},
+      {"d": 64, "sigma": 1.024823, "Z": 1.968233e+07, "phi": 2.221414e-13},
+      {"d": 80, "sigma": 1.020211, "Z": 3.908042e+08, "phi": 6.521679e-17},
+      {"d": 100, "sigma": 1.016421, "Z": 1.478804e+10, "phi": 2.288485e-21},
+      {"d": 125, "sigma": 1.013311, "Z": 1.246172e+12, "phi": 5.610270e-27},
+      {"d": 150, "sigma": 1.011214, "Z": 9.698081e+13, "phi": 1.275632e-32},
+      {"d": 175, "sigma": 1.009671, "Z": 7.086019e+15, "phi": 2.745830e-38},
+      {"d": 200, "sigma": 1.008510, "Z": 4.959086e+17, "phi": 5.667098e-44}
+    ]
+  },
+  "upstream_typos_and_discrepancies": [
+    {
+      "id": "TS06-1",
+      "source": "math/0508381 paper.tex line 1715",
+      "issue": "Writes +c_2(d) J_{nu-1}(k) / (k sigma)^{nu-1}; should be k^{nu-1} (compare line 1689 and arXiv:2608.00920 Eq. (12))."
+    },
+    {
+      "id": "TS06-2",
+      "source": "math/0508381 paper.tex line 1872",
+      "issue": "Labels the d=60 densest known lattice as L_{56,2}(M), repeating the d=56 lattice name from line 1868."
+    },
+    {
+      "id": "TS06-3",
+      "source": "math/0508381 paper.tex line 2012",
+      "issue": "LaTeX typo J_{nu-1} (missing backslash before nu)."
+    },
+    {
+      "id": "TS06-4",
+      "source": "math/0508381 paper.tex line 2070 (commented out)",
+      "issue": "Evaluates (2 q_1 - Q_1) log2(e) as +0.5570132411, which is actually (-Q_1) log2(e) = 0.5570132445; the correct value is 3.1758968488."
+    },
+    {
+      "id": "TS06-5",
+      "source": "math/0508381 paper.tex lines 2088, 2092, 2311 (propagated to arXiv:2608.00920 line 125)",
+      "issue": "3-term Debye estimate at turning point gives C_1 = -1.123958144, D_1 = 0.1084878572, prefactor 3.276100896; exact Olver uniform Airy value is C_1 = -2^{2/3} Ai'(-2^{1/3} a_1) = -1.1131027976, D_1 = 0.1074400659, prefactor 3.3080505246 (0.975% error)."
+    },
+    {
+      "id": "TS06-6",
+      "source": "math/0508381 paper.tex line 2088",
+      "issue": "Drops both the diverging stretched-exponential factor exp(a_1 (d/2)^{1/3}) and the O(1) factor exp(-(2 q_1 - Q_1)) = 0.11065213 present in line 2066; arXiv:2608.00920 line 125 restores exp(a_1 (d/2)^{1/3}) while still omitting exp(-(2 q_1 - Q_1))."
+    },
+    {
+      "id": "V26-1",
+      "source": "arXiv:2608.00920 paper.tex line 229",
+      "issue": "Prose writes h_tilde(kappa) instead of h_tilde(kappa / (2 pi)) immediately after defining S(kappa) = 1 + rho h_tilde(kappa / (2 pi))."
+    },
+    {
+      "id": "V26-2",
+      "source": "arXiv:2608.00920 paper.tex line 414",
+      "issue": "Missing \\to in 'limit \\kappa\\infty' and switches notation between S(\\kappa) and S(k)."
+    },
+    {
+      "id": "CARD-1",
+      "source": "PC-009746 problem.json source #4",
+      "issue": "Omits title and authors for https://arxiv.org/abs/0802.2180 (Reviews of Modern Physics, 2010), which is Parisi & Zamponi, 'Mean field theory of hard sphere glasses and jamming', RMP 82, 789 (2010) (abstract verified directly)."
+    }
+  ]
+}

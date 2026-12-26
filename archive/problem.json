@@ -1,0 +1,78 @@
+{
+  "id": "PC-009746",
+  "no": 9746,
+  "title": "Torquato\u2013Stillinger exponential lower bound for Euclidean sphere packing",
+  "summary": "Can equal non-overlapping balls fill high-dimensional space with density decaying no faster than the exponential rate predicted by Torquato and Stillinger?",
+  "statement": "Let \u0394_d be the supremum of the upper asymptotic fractions of Euclidean d-space covered by equal balls with pairwise disjoint interiors. Torquato and Stillinger predict that its high-dimensional decay satisfies liminf as d \u2192 \u221e of (log\u2082 \u0394_d)/d \u2265 \u2212\u03b1, where \u03b1 = (3 \u2212 log\u2082 e)/2 = 0.7786524795\u2026. Establish or refute this bound for actual packings. A proof would give packings, in all sufficiently large dimensions, of density at least 2^{\u2212(\u03b1+\u03b5)d} for each fixed \u03b5 > 0. Their candidate density comes from a radial pair-correlation optimization subject to nonnegativity of the pair correlation and its structure factor. The asserted lower bound is on the unrestricted density.",
+  "field": "mathematical_physics",
+  "sub": "packing-and-optimal-configurations",
+  "also": [
+    "soft_matter",
+    "statistical"
+  ],
+  "tags": [
+    "sphere packing",
+    "linear programming",
+    "pair correlations",
+    "realizability"
+  ],
+  "type": "numerical_bound",
+  "status": "open",
+  "recently_solved": false,
+  "year": 2005,
+  "evidence": "E3",
+  "tier": "research_frontier",
+  "checked": "2026-12-05",
+  "sources": [
+    {
+      "title": "New Conjectural Lower Bounds on the Optimal Density of Sphere Packings",
+      "venue": "Experimental Mathematics 15, 307 (2006)",
+      "year": 2006,
+      "url": "https://arxiv.org/abs/math/0508381",
+      "role": "posed"
+    },
+    {
+      "venue": "arXiv preprint",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.00920",
+      "role": "progress"
+    },
+    {
+      "title": "Lattice packing of spheres in high dimensions using a stochastically evolving ellipsoid",
+      "venue": "Inventiones mathematicae",
+      "year": 2026,
+      "url": "https://doi.org/10.1007/s00222-026-01412-w",
+      "role": "progress"
+    },
+    {
+      "venue": "Reviews of Modern Physics",
+      "year": 2010,
+      "url": "https://arxiv.org/abs/0802.2180",
+      "role": "restated as open"
+    },
+    {
+      "venue": "arXiv preprint",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.00920",
+      "role": "restated as open"
+    }
+  ],
+  "verification": "expert",
+  "settled": [
+    {
+      "text": "Unconditional random-like construction improves the best all-d lower bound then known by a logarithmic factor.",
+      "url": "https://arxiv.org/abs/2312.10026",
+      "locator": ""
+    },
+    {
+      "text": "Unconditional all-d lower bound c d\u00b2 2\u207b\u1d48 from lattices.",
+      "url": "https://doi.org/10.1007/s00222-026-01412-w",
+      "locator": "Full-text abstract and Theorem 1.1"
+    },
+    {
+      "text": "Additional log log d gain along a sparse infinite dimension sequence.",
+      "url": "https://arxiv.org/abs/2606.05105",
+      "locator": ""
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Investigation Log — PC-9746
+
+- **Pre-flight & duplicate check:** Verified zero prior `xiaohuang-6` submissions for `PC-9746`/`PC-009746`; reviewed closed upheld challenge `#2959` adding Gargava–Gröbner–Simkin (`arXiv:2610.12619`, Thm. 1.1: $c d^2 \log\log d \, 2^{-d}$ for all $d \ge d_0$, limiting exponent still $-1$).
+- **Primary sources inspected directly:** `math/0508381` (full LaTeX), `arXiv:2608.00920` (full LaTeX, including Dec 2026 revision), `arXiv:2610.12619` (LaTeX introduction and Theorem 1.1), `arXiv:2606.05105` (abstract), `arXiv:2312.10026` (abstract), `doi:10.1007/s00222-026-01412-w` (Crossref metadata/abstract), `arXiv:0802.2180` (abstract), `arXiv:2505.15994` (abstract), `arXiv:2206.15373` (abstract), live `PC-009746` JSON metadata, and the OpenAI Aug 2026 announcement page (HTTP 200).
+- **Archive audit discoveries:**
+  - `archive/solve.cpp` fails strict ISO C++17 `-Werror` on unguarded `#pragma omp parallel for` lines 608 and 617.
+  - `archive/results.json.gz` hits the `30000`-iteration PDHG cap on `35/35` `multishell_lp` rows; `5/35` rows (`d = 32..36`) fall strictly below their TS step-plus-delta warm start (`d = 32` ratio `0.5127`). Cliffs at `d = 12, 18, 32` match $R_{\mathrm{opt}}(d)$ crossing uniform shell midpoints $1 + (m + 0.5)\cdot 3/96$ for $m = 3, 2, 1$.
+- **Caught & resolved iterations during verification:**
+  1. `mp.jacobi` failed via `hyp2f1` near roots at high precision; replaced with exact 3-term Jacobi recurrence.
+  2. `float64` Gauss–Radau evaluation suffered catastrophic cancellation against $q_0 \sim 10^{-12}$ ($d=33$) and $q_0 \sim 10^{-23}$ ($d=64$); switched to 80–120-dps `flint.arb` ball arithmetic (and caught that 75-digit string truncation caused a spurious `-6e-54` residual at $d=64$, eliminated at 120 dps).
+  3. At $d = 2$ ($\nu = 1$), $|J_0(k)| \le 1$ cannot decay below `0.95`; replaced with the classical $|J_0(k)| \le \sqrt{2/(\pi k)}$ bound in Theorem 1 tail certification.
+  4. Initial `solve_fixed.cpp` run took `3m58s` single-threaded due to `long double` `std::cyl_bessel_j` inside the inner verification loop and missed `beats_ts` at `d = 31` by `3.3e-6`; added telescoping Abel summation, fast double-precision Bessel where well-scaled, and an exact warm-start non-regression floor (`49s` single-threaded, `beats_ts = 35/35`).
+  5. HiGHS centered formulation (`h_m = g_m - 1 >= -1`) eliminated $R_{\max}^d$ cancellation and achieved `35/35` beating TS (`39.52×` at `d = 36`); noted honest grid-shift penalties on `d = 33, 34` (`2.42×`, `2.09×` TS).
+  6. Initial `lp_x0_infeasible_tamper` test used an absolute `-1e-6` threshold too coarse for `d = 32` (`x0 ~ 3.9e-6`); changed to relative `-1e-4 * x0`, yielding `14/14` tamper rejections.
+  7. Caught `0.9752%` discrepancy in `math/0508381` (propagated into `arXiv:2608.00920`) for `C_1`, `D_1`, and prefactor `3.276100896` vs. exact Olver Airy `3.3080505246`, plus omission of `exp(-(2 q_1 - Q_1)) = 0.110652` and the commented `+0.5570132411` vs. `3.1758968488` error.
